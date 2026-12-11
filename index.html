@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Пожертвование — Свято-Успенская Флорищева пустынь</title>
+  <!-- VK Bridge (работает и как VK Mini App, и как обычная страница) -->
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+  <!-- Генератор QR-кодов с поддержкой UTF-8 (кириллицы) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+  <style>
+    :root {
+      --bg: #ebedf0;
+      --card: #ffffff;
+      --text: #000000;
+      --text-sec: #6d7885;
+      --accent: #2688eb;
+      --accent-hover: #1b74d1;
+      --border: #dce1e6;
+      --btn-bg: #f2f3f5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.4;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-sec);
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .preset-btn {
+      background: var(--btn-bg);
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      padding: 10px 4px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: #eef6ff;
+      color: var(--accent);
+    }
+
+    .input-group {
+      position: relative;
+      margin-bottom: 18px;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 12px 36px 12px 14px;
+      font-size: 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      background: #fafafa;
+    }
+
+    .input-group input:focus {
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    .input-group span {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-sec);
+      font-weight: 500;
+    }
+
+    .qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    #qr-image {
+      width: 220px;
+      height: 220px;
+      border-radius: 8px;
+      background: #fff;
+      display: block;
+    }
+
+    .qr-hint {
+      font-size: 12px;
+      color: var(--text-sec);
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .btn-primary:active { background: var(--accent-hover); }
+
+    .btn-secondary {
+      width: 100%;
+      background: var(--btn-bg);
+      color: var(--accent);
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    details {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--text-sec);
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 6px;
+      user-select: none;
+    }
+
+    .offer-text {
+      font-size: 12px;
+      line-height: 1.5;
+      margin-top: 6px;
+    }
+
+    .requisites-list {
+      font-size: 12px;
+      line-height: 1.6;
+      background: #f7f8fa;
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 6px;
+      word-break: break-word;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.8);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Пожертвование</h1>
+  <p class="subtitle" id="org-title">Свято-Успенская Флорищева пустынь</p>
+
+  <!-- Кнопки быстрых сумм -->
+  <div class="presets">
+    <button type="button" class="preset-btn" data-sum="300">300 ₽</button>
+    <button type="button" class="preset-btn active" data-sum="500">500 ₽</button>
+    <button type="button" class="preset-btn" data-sum="1000">1 000 ₽</button>
+    <button type="button" class="preset-btn" data-sum="3000">3 000 ₽</button>
+  </div>
+
+  <!-- Поле для произвольной суммы -->
+  <div class="input-group">
+    <input type="number" id="sum-input" placeholder="Другая сумма (необязательно)" value="500" min="1" step="1">
+    <span>₽</span>
+  </div>
+
+  <!-- Блок QR-кода -->
+  <div class="qr-box">
+    <img id="qr-image" alt="Платёжный QR-код">
+    <p class="qr-hint">
+      Отсканируйте код в приложении вашего банка.<br>
+      На телефоне: удерживайте картинку, чтобы сохранить в галерею, затем выберите «Оплата по QR → из фото».
+    </p>
+  </div>
+
+  <!-- Кнопки действий -->
+  <div class="actions">
+    <a id="download-btn" class="btn-primary" download="donation-qr.png">Скачать QR-код</a>
+    <button type="button" id="copy-btn" class="btn-secondary">Скопировать реквизиты</button>
+  </div>
+
+  <!-- Реквизиты текстом -->
+  <details>
+    <summary>Реквизиты организации</summary>
+    <div class="requisites-list" id="requisites-box"></div>
+  </details>
+
+  <!-- Публичная оферта -->
+  <details>
+    <summary>Публичная оферта о пожертвовании</summary>
+    <div class="offer-text" id="offer-box"></div>
+  </details>
+</div>
+
+<div class="toast" id="toast">Скопировано</div>
+
+<script>
+  // =========================================================
+  // 1. РЕКВИЗИТЫ ОРГАНИЗАЦИИ
+  // =========================================================
+  const ORG_CONFIG = {
+    name: "Свято - Успенская Флорищева пустынь",
+    shortTitle: "Свято-Успенская Флорищева пустынь",
+    personalAcc: "40702810142160001875",
+    bankName: "ВОЛГО-ВЯТСКИЙ БАНК ПАО СБЕРБАНК",
+    bic: "042202603",
+    correspAcc: "30101810900000000603",
+    inn: "5214003329",
+    kpp: "521401001",
+    purpose: "Пожертвование на уставную деятельность. Без НДС"
+  };
+
+  // =========================================================
+  // 2. ИНИЦИАЛИЗАЦИЯ VK BRIDGE
+  // =========================================================
+  if (window.vkBridge) {
+    vkBridge.send('VKWebAppInit').catch(() => {});
+  }
+
+  // =========================================================
+  // 3. ЛОГИКА ГЕНЕРАЦИИ QR-КОДА (ГОСТ Р 56042-2014)
+  // =========================================================
+  const sumInput = document.getElementById('sum-input');
+  const qrImage = document.getElementById('qr-image');
+  const downloadBtn = document.getElementById('download-btn');
+  const presetBtns = document.querySelectorAll('.preset-btn');
+
+  document.getElementById('org-title').textContent = ORG_CONFIG.shortTitle;
+  document.getElementById('requisites-box').innerHTML = `
+    <b>Получатель:</b> ${ORG_CONFIG.name}<br>
+    <b>ИНН / КПП:</b> ${ORG_CONFIG.inn} / ${ORG_CONFIG.kpp}<br>
+    <b>Р/с:</b> ${ORG_CONFIG.personalAcc}<br>
+    <b>Банк:</b> ${ORG_CONFIG.bankName}<br>
+    <b>БИК:</b> ${ORG_CONFIG.bic}<br>
+    <b>К/с:</b> ${ORG_CONFIG.correspAcc}<br>
+    <b>Назначение:</b> ${ORG_CONFIG.purpose}
+  `;
+
+  document.getElementById('offer-box').innerHTML = `
+    Настоящая публичная оферта является предложением ${ORG_CONFIG.name} (ИНН ${ORG_CONFIG.inn})
+    заключить договор пожертвования на безвозмездную передачу денежных средств на уставную деятельность организации.
+    Перечисление средств по указанным реквизитам (в том числе с использованием QR-кода) означает полное принятие условий оферты.
+    Пожертвование является добровольным, безвозмездным и не предполагает встречного предоставления товаров или услуг.
+    Средства расходуются строго в соответствии с уставными целями организации (ст. 582 ГК РФ, ст. 251 НК РФ).
+  `;
+
+  function buildGostString(amountRub) {
+    const parts = [
+      'ST00012',
+      `Name=${ORG_CONFIG.name}`,
+      `PersonalAcc=${ORG_CONFIG.personalAcc}`,
+      `BankName=${ORG_CONFIG.bankName}`,
+      `BIC=${ORG_CONFIG.bic}`,
+      `CorrespAcc=${ORG_CONFIG.correspAcc}`,
+      `PayeeINN=${ORG_CONFIG.inn}`,
+      `KPP=${ORG_CONFIG.kpp}`,
+      `Purpose=${ORG_CONFIG.purpose}`
+    ];
+
+    const numericSum = parseFloat(amountRub);
+    if (!isNaN(numericSum) && numericSum > 0) {
+      parts.push(`Sum=${Math.round(numericSum * 100)}`);
+    }
+
+    return parts.join('|');
+  }
+
+  function updateQR() {
+  	const gostString = buildGostString(sumInput.value);
+  	const qr = new QRious({
+   	 value: gostString,
+   	 size: 440,
+   	 level: 'M'
+  	});
+ 	const url = qr.toDataURL('image/png');
+  	qrImage.src = url;
+  	downloadBtn.href = url;
+  }
+
+  presetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      presetBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      sumInput.value = btn.dataset.sum;
+      updateQR();
+    });
+  });
+
+  sumInput.addEventListener('input', () => {
+    presetBtns.forEach(b => {
+      b.classList.toggle('active', b.dataset.sum === sumInput.value);
+    });
+    updateQR();
+  });
+
+  document.getElementById('copy-btn').addEventListener('click', () => {
+    const text = [
+      `Получатель: ${ORG_CONFIG.name}`,
+      `ИНН: ${ORG_CONFIG.inn}`,
+      `КПП: ${ORG_CONFIG.kpp}`,
+      `Р/с: ${ORG_CONFIG.personalAcc}`,
+      `Банк: ${ORG_CONFIG.bankName}`,
+      `БИК: ${ORG_CONFIG.bic}`,
+      `К/с: ${ORG_CONFIG.correspAcc}`,
+      `Назначение платежа: ${ORG_CONFIG.purpose}`
+    ].join('\n');
+
+    navigator.clipboard.writeText(text).then(() => {
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    });
+  });
+
+  updateQR();
+</script>
+
+</body>
+</html>
