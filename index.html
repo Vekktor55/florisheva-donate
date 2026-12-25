@@ -3,392 +3,1211 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Пожертвование — Свято-Успенская Флорищева пустынь</title>
-  <!-- VK Bridge (работает и как VK Mini App, и как обычная страница) -->
+  <title>Подать записку — Свято-Успенская Флорищева пустынь</title>
   <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
-  <!-- Генератор QR-кодов с поддержкой UTF-8 (кириллицы) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #ebedf0;
-      --card: #ffffff;
-      --text: #000000;
-      --text-sec: #6d7885;
-      --accent: #2688eb;
-      --accent-hover: #1b74d1;
-      --border: #dce1e6;
-      --btn-bg: #f2f3f5;
+      --crimson: #d9534f;
+      --crimson-dark: #b83b38;
+      --repose: #5a5255;
+      --beige: #efe9df;
+      --beige-text: #8c6d46;
+      --border: #e05a5a;
+      --line: #d4d4d4;
+      --text: #1f1f1f;
+      --muted: #8c8c8c;
+      --bg: #f5f2ed;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: var(--bg);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
       color: var(--text);
-      padding: 16px;
-      line-height: 1.4;
+      min-height: 100vh;
+      padding: 12px 10px 90px;
       display: flex;
       justify-content: center;
+      align-items: flex-start;
     }
 
-    .container {
+    /* Основная карточка-записка */
+    .note-card {
+      position: relative;
       width: 100%;
-      max-width: 440px;
-      background: var(--card);
-      border-radius: 16px;
-      padding: 20px;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      max-width: 460px;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 22px 24px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+      overflow: visible;
+      transition: border-color 0.25s ease;
+    }
+    body.mode-repose .note-card { border-color: var(--repose); }
+
+    /* Декоративные уголки */
+    .corner {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      color: var(--border);
+      pointer-events: none;
+      transition: color 0.25s ease;
+    }
+    body.mode-repose .corner { color: var(--repose); }
+    .corner.tl { top: 2px; left: 2px; }
+    .corner.tr { top: 2px; right: 2px; transform: scaleX(-1); }
+    .corner.bl { bottom: 2px; left: 2px; transform: scaleY(-1); }
+    .corner.br { bottom: 2px; right: 2px; transform: scale(-1); }
+
+    /* Верхняя панель: ? | Крест | Корзина */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 4px;
+      position: relative;
+      z-index: 2;
     }
 
-    h1 {
-      font-size: 20px;
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--beige);
+      color: var(--beige-text);
+      font-size: 16px;
       font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
+    }
+    .icon-btn:hover { background: #e6ddd0; }
+    .icon-btn:active { transform: scale(0.88); }
+
+    .cart-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: var(--crimson);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 10px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+    .cart-badge.show { display: flex; }
+
+    .cross-wrap {
+      color: var(--crimson);
+      margin-top: 2px;
+      transition: color 0.25s ease;
+    }
+    body.mode-repose .cross-wrap { color: var(--repose); }
+
+    /* Заголовки-селекторы */
+    .selector-wrap {
       text-align: center;
+      position: relative;
       margin-bottom: 6px;
     }
 
-    .subtitle {
-      font-size: 13px;
-      color: var(--text-sec);
-      text-align: center;
-      margin-bottom: 18px;
+    .type-trigger, .treba-trigger {
+      background: none;
+      border: none;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 700;
+      color: var(--crimson);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease, opacity 0.15s ease;
+    }
+    .type-trigger {
+      font-size: 28px;
+      letter-spacing: 0.04em;
+    }
+    .treba-trigger {
+      font-size: 20px;
+      max-width: 100%;
+    }
+    .type-trigger:active, .treba-trigger:active {
+      transform: scale(0.95);
+      opacity: 0.8;
+    }
+    body.mode-repose .type-trigger,
+    body.mode-repose .treba-trigger { color: var(--repose); }
+
+    .chevron {
+      width: 14px;
+      height: 14px;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      flex-shrink: 0;
+    }
+    .open .chevron { transform: rotate(180deg); }
+
+    /* Выпадающее меню с плавным появлением */
+    .dropdown-menu {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 6px);
+      width: 92%;
+      max-width: 340px;
+      max-height: 260px;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+      border: 1px solid #ececec;
+      padding: 6px;
+      z-index: 20;
+      text-align: left;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate(-50%, -8px) scale(0.97);
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.18s;
+    }
+    .dropdown-menu.show {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate(-50%, 0) scale(1);
     }
 
-    .presets {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
+    .dropdown-item {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       gap: 8px;
+      text-align: left;
+      transition: background-color 0.14s ease, transform 0.12s ease;
+    }
+    .dropdown-item:hover, .dropdown-item.active {
+      background: #f2f2f2;
+      font-weight: 500;
+    }
+    .dropdown-item:active {
+      transform: scale(0.98);
+      background: #e9e9e9;
+    }
+    .dropdown-price {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* Дата */
+    .date-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin: 10px 0 16px;
+      font-size: 15px;
+      color: #333;
+      position: relative;
+    }
+
+    .date-btn {
+      background: none;
+      border: none;
+      font-size: 15px;
+      color: #333;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+      padding: 4px 10px;
+      border-radius: 8px;
+      transition: transform 0.14s ease, background-color 0.15s ease;
+    }
+    .date-btn:hover { background: #f7f4ef; }
+    .date-btn:active { transform: scale(0.95); }
+
+    .date-input-hidden {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    /* Строки: Имя + пометка */
+    .names-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
       margin-bottom: 12px;
     }
 
-    .preset-btn {
-      background: var(--btn-bg);
-      border: 1.5px solid transparent;
-      border-radius: 10px;
-      padding: 10px 4px;
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text);
-      cursor: pointer;
-      transition: all 0.15s;
+    .name-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
     }
 
-    .preset-btn.active {
-      border-color: var(--accent);
-      background: #eef6ff;
-      color: var(--accent);
+    .name-row.row-enter {
+      animation: rowSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    .input-group {
+    .input-wrap {
       position: relative;
-      margin-bottom: 18px;
-    }
-
-    .input-group input {
       width: 100%;
-      padding: 12px 36px 12px 14px;
-      font-size: 16px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      outline: none;
-      background: #fafafa;
     }
 
-    .input-group input:focus {
-      border-color: var(--accent);
-      background: #fff;
-    }
-
-    .input-group span {
-      position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--text-sec);
-      font-weight: 500;
-    }
-
-    .qr-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      background: #fafafa;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-
-    #qr-image {
-      width: 220px;
-      height: 220px;
-      border-radius: 8px;
-      background: #fff;
-      display: block;
-    }
-
-    .qr-hint {
-      font-size: 12px;
-      color: var(--text-sec);
-      text-align: center;
-      margin-top: 10px;
-    }
-
-    .actions {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .btn-primary {
+    .line-input {
       width: 100%;
-      background: var(--accent);
-      color: #fff;
       border: none;
-      border-radius: 10px;
-      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      padding: 6px 2px;
       font-size: 15px;
-      font-weight: 500;
-      cursor: pointer;
-      text-align: center;
-      text-decoration: none;
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      background: transparent;
+      outline: none;
+      border-radius: 0;
+      transition: border-color 0.2s ease;
+    }
+    .line-input::placeholder { color: #a3a3a3; }
+    .line-input:focus { border-bottom-color: var(--crimson); }
+    body.mode-repose .line-input:focus { border-bottom-color: var(--repose); }
+
+    /* Выпадающие подсказки */
+    .suggest-list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.14);
+      border: 1px solid #efefef;
+      padding: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 40;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-6px);
+      transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.16s;
     }
 
-    .btn-primary:active { background: var(--accent-hover); }
+    .suggest-list.show {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
 
-    .btn-secondary {
+    .suggest-list::-webkit-scrollbar { width: 4px; }
+    .suggest-list::-webkit-scrollbar-track { background: transparent; margin: 6px 0; }
+    .suggest-list::-webkit-scrollbar-thumb { background: #8c6d46; border-radius: 4px; }
+
+    .suggest-item {
       width: 100%;
-      background: var(--btn-bg);
-      color: var(--accent);
+      background: none;
       border: none;
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      display: block;
+      transition: background-color 0.12s ease, transform 0.1s ease;
+    }
+    .suggest-item:hover, .suggest-item.active { background: #f2f2f2; }
+    .suggest-item:active { transform: scale(0.98); background: #e8e8e8; }
+
+    /* Кнопка добавления новой графы имени */
+    .add-row-btn {
+      width: 100%;
+      background: #faf8f5;
+      color: var(--beige-text);
+      border: 1px dashed #d6cbb9;
       border-radius: 10px;
-      padding: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      margin-bottom: 20px;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .add-row-btn:hover {
+      background: var(--beige);
+      border-color: #c2b299;
+    }
+    .add-row-btn:active { transform: scale(0.97); }
+
+    /* Сумма пожертвования */
+    .sum-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .sum-label {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .sum-box {
+      border: 1px solid #d4d4d4;
+      border-radius: 10px;
+      padding: 8px 14px;
+      min-width: 100px;
+      text-align: right;
+      font-size: 16px;
+      font-weight: 600;
+      background: #fff;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+    }
+
+    /* Главная кнопка */
+    .outline-btn {
+      width: 100%;
+      background: #ffffff;
+      color: #111111;
+      border: 1.5px solid #222222;
+      border-radius: 14px;
+      padding: 15px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
+    }
+    .outline-btn:hover:not(:disabled) {
+      background: #222222;
+      color: #ffffff;
+    }
+    .outline-btn:active:not(:disabled) { transform: scale(0.97); }
+    .outline-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Экран справки (?) и экран корзины */
+    .sub-screen { display: none; }
+    .sub-screen.active {
+      display: block;
+      animation: screenFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .back-pill {
+      background: var(--beige);
+      color: var(--beige-text);
+      border: none;
+      border-radius: 20px;
+      padding: 8px 16px;
       font-size: 14px;
       font-weight: 500;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 16px;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
     }
+    .back-pill:hover { background: #e6ddd0; }
+    .back-pill:active { transform: scale(0.94); }
 
-    details {
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
-      margin-top: 8px;
+    .help-h2 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--crimson);
+      text-align: center;
+      margin: 18px 0 10px;
+      line-height: 1.15;
+    }
+    .help-text {
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #2b2b2b;
+      margin-bottom: 10px;
+    }
+    .help-prices {
+      list-style: none;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.7;
+      margin-bottom: 12px;
+    }
+    .help-link { color: #7a6a58; }
+
+    /* Корзина */
+    .cart-item {
+      border: 1px solid #e6e2dc;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fcfbfa;
+      transition: transform 0.15s ease;
+    }
+    .cart-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .cart-item-title { font-weight: 600; font-size: 14px; }
+    .cart-item-meta { font-size: 12px; color: var(--muted); }
+    .cart-del {
+      background: none;
+      border: none;
+      color: var(--crimson);
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: transform 0.14s ease, background-color 0.15s ease;
+    }
+    .cart-del:hover { background: #fdeeee; }
+    .cart-del:active { transform: scale(0.85); }
+    .cart-names {
       font-size: 13px;
-      color: var(--text-sec);
+      color: #333;
+      line-height: 1.45;
     }
 
-    summary {
+    /* Нижняя плавающая плашка корзины */
+    .floating-cart {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translate(-50%, 16px);
+      width: calc(100% - 24px);
+      max-width: 460px;
+      background: #1f1f1f;
+      color: #fff;
+      border-radius: 14px;
+      padding: 13px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      z-index: 30;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s;
+    }
+    .floating-cart.show {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+    }
+    .floating-cart:active { transform: translate(-50%, 0) scale(0.97); }
+
+    .legal-footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #eee;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legal-footer details + details { margin-top: 8px; }
+    .legal-footer summary {
       cursor: pointer;
       font-weight: 500;
-      color: var(--text);
-      margin-bottom: 6px;
-      user-select: none;
+      color: #555;
+      transition: opacity 0.15s ease;
+    }
+    .legal-footer summary:active { opacity: 0.6; }
+    .legal-footer p { margin-top: 6px; line-height: 1.45; }
+
+    /* Увеличенный масштаб для экранов ПК */
+    @media (min-width: 640px) {
+      body { padding: 32px 20px 100px; }
+      .note-card {
+        max-width: 600px;
+        padding: 28px 36px 34px;
+        border-radius: 18px;
+      }
+      .corner { width: 44px; height: 44px; }
+      .icon-btn { width: 44px; height: 44px; font-size: 19px; }
+      .icon-btn svg { width: 22px; height: 22px; }
+      .cross-wrap svg { width: 32px; height: 44px; }
+      .type-trigger { font-size: 36px; }
+      .treba-trigger { font-size: 25px; }
+      .chevron { width: 17px; height: 17px; }
+      .dropdown-menu { max-width: 420px; max-height: 320px; }
+      .dropdown-item { padding: 12px 14px; font-size: 16px; }
+      .dropdown-price { font-size: 14px; }
+      .date-row { margin: 14px 0 22px; }
+      .date-btn { font-size: 18px; }
+      .date-btn svg { width: 20px; height: 20px; }
+      .names-grid { gap: 14px; margin-bottom: 16px; }
+      .name-row { gap: 24px; }
+      .line-input { font-size: 17px; padding: 9px 4px; }
+      .suggest-list { max-height: 260px; }
+      .suggest-item { font-size: 16px; padding: 11px 12px; }
+      .add-row-btn { padding: 12px 16px; font-size: 15px; margin-bottom: 24px; }
+      .sum-row { margin-bottom: 24px; }
+      .sum-label { font-size: 18px; }
+      .sum-box { font-size: 19px; padding: 10px 18px; min-width: 120px; }
+      .outline-btn { padding: 18px 16px; font-size: 16px; border-radius: 16px; }
+      .back-pill { font-size: 16px; padding: 10px 20px; }
+      .help-h2 { font-size: 32px; }
+      .help-text, .help-prices { font-size: 16px; }
+      .cart-item { padding: 16px; }
+      .cart-item-title { font-size: 16px; }
+      .cart-item-meta { font-size: 14px; }
+      .cart-names { font-size: 15px; }
+      .floating-cart { max-width: 600px; padding: 16px 22px; font-size: 16px; }
+      .legal-footer { font-size: 14px; margin-top: 22px; padding-top: 16px; }
     }
 
-    .offer-text {
-      font-size: 12px;
-      line-height: 1.5;
-      margin-top: 6px;
+    @keyframes screenFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-
-    .requisites-list {
-      font-size: 12px;
-      line-height: 1.6;
-      background: #f7f8fa;
-      padding: 10px;
-      border-radius: 8px;
-      margin-top: 6px;
-      word-break: break-word;
+    @keyframes rowSlideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.8);
-      color: #fff;
-      padding: 8px 16px;
-      border-radius: 20px;
-      font-size: 13px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s;
+    @keyframes popAnim {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.12); }
+      100% { transform: scale(1); }
     }
-
-    .toast.show { opacity: 1; }
+    .pop { animation: popAnim 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
   </style>
 </head>
 <body>
 
-<div class="container">
-  <h1>Пожертвование</h1>
-  <p class="subtitle" id="org-title">Свято-Успенская Флорищева пустынь</p>
+<div class="note-card">
+  <!-- 4 орнаментальных уголка -->
+  <svg class="corner tl" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6">
+    <path d="M2 38 C2 16, 16 2, 38 2 M2 24 C8 24, 14 18, 14 12 C14 6, 8 4, 4 8 M24 2 C24 8, 18 14, 12 14"/>
+    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+  </svg>
+  <svg class="corner tr" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6">
+    <path d="M2 38 C2 16, 16 2, 38 2 M2 24 C8 24, 14 18, 14 12 C14 6, 8 4, 4 8 M24 2 C24 8, 18 14, 12 14"/>
+    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+  </svg>
+  <svg class="corner bl" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6">
+    <path d="M2 38 C2 16, 16 2, 38 2 M2 24 C8 24, 14 18, 14 12 C14 6, 8 4, 4 8 M24 2 C24 8, 18 14, 12 14"/>
+    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+  </svg>
+  <svg class="corner br" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6">
+    <path d="M2 38 C2 16, 16 2, 38 2 M2 24 C8 24, 14 18, 14 12 C14 6, 8 4, 4 8 M24 2 C24 8, 18 14, 12 14"/>
+    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+  </svg>
 
-  <!-- Кнопки быстрых сумм -->
-  <div class="presets">
-    <button type="button" class="preset-btn" data-sum="300">300 ₽</button>
-    <button type="button" class="preset-btn active" data-sum="500">500 ₽</button>
-    <button type="button" class="preset-btn" data-sum="1000">1 000 ₽</button>
-    <button type="button" class="preset-btn" data-sum="3000">3 000 ₽</button>
+  <!-- ЭКРАН 1: ЗАПОЛНЕНИЕ ЗАПИСКИ -->
+  <div id="view-form" class="sub-screen active">
+    <div class="top-bar">
+      <button type="button" class="icon-btn" id="open-help-btn" title="Как заполнить">?</button>
+      <div class="cross-wrap" aria-hidden="true">
+        <svg width="26" height="36" viewBox="0 0 26 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="13" y1="2" x2="13" y2="34"/>
+          <line x1="9" y1="7" x2="17" y2="7"/>
+          <line x1="4" y1="13" x2="22" y2="13"/>
+          <line x1="8" y1="25" x2="18" y2="29"/>
+        </svg>
+      </div>
+      <button type="button" class="icon-btn" id="open-cart-btn" title="Корзина">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+        </svg>
+        <span class="cart-badge" id="cart-badge">0</span>
+      </button>
+    </div>
+
+    <!-- Выбор типа: О ЗДРАВИИ / О УПОКОЕНИИ -->
+    <div class="selector-wrap" id="type-wrap">
+      <button type="button" class="type-trigger" id="type-trigger">
+        <span id="type-label">О ЗДРАВИИ</span>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="dropdown-menu" id="type-menu">
+        <button type="button" class="dropdown-item" data-type="health">О ЗДРАВИИ</button>
+        <button type="button" class="dropdown-item" data-type="repose">О УПОКОЕНИИ</button>
+      </div>
+    </div>
+
+    <!-- Выбор требы -->
+    <div class="selector-wrap" id="treba-wrap">
+      <button type="button" class="treba-trigger" id="treba-trigger">
+        <span id="treba-label">Записка заказная</span>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="dropdown-menu" id="treba-menu"></div>
+    </div>
+
+    <!-- Выбор даты -->
+    <div class="date-row">
+      <div class="date-btn">
+        <span id="date-display"></span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#a68a64" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <input type="date" id="date-input" class="date-input-hidden">
+      </div>
+    </div>
+
+    <!-- Графы для имён и пометок (по умолчанию 5) -->
+    <div class="names-grid" id="names-grid"></div>
+    <button type="button" class="add-row-btn" id="add-row-btn">+ Добавить графу для имени</button>
+
+    <!-- Сумма -->
+    <div class="sum-row">
+      <span class="sum-label">Сумма пожертвования:</span>
+      <div class="sum-box" id="sum-box">0 ₽</div>
+    </div>
+
+    <button type="button" class="outline-btn" id="add-to-cart-btn" disabled>Добавить в корзину</button>
+
+    <div class="legal-footer">
+      <details>
+        <summary>Реквизиты монастыря</summary>
+        <p>
+          Религиозная организация «Свято-Успенский мужской монастырь — Флорищева пустынь Выксунской Епархии РПЦ (МП)»<br>
+          606091, Нижегородская обл., Володарский м.о., п. Фролищи, монастырь<br>
+          ИНН 5214003329 · КПП 521401001 · Р/с 40702810142160001875 в Волго-Вятском банке ПАО Сбербанк · БИК 042202603
+        </p>
+      </details>
+      <details>
+        <summary>Публичная оферта о пожертвовании</summary>
+        <p>
+          Денежные средства перечисляются как добровольное безвозмездное пожертвование на уставную деятельность религиозной организации (ст. 582 ГК РФ, пп. 27 п. 1 ст. 251 НК РФ).
+        </p>
+      </details>
+    </div>
   </div>
 
-  <!-- Поле для произвольной суммы -->
-  <div class="input-group">
-    <input type="number" id="sum-input" placeholder="Другая сумма (необязательно)" value="500" min="1" step="1">
-    <span>₽</span>
-  </div>
+  <!-- ЭКРАН 2: СПРАВКА (?) -->
+  <div id="view-help" class="sub-screen">
+    <button type="button" class="back-pill" id="back-from-help-btn">‹ К записке</button>
 
-  <!-- Блок QR-кода -->
-  <div class="qr-box">
-    <img id="qr-image" alt="Платёжный QR-код">
-    <p class="qr-hint">
-      Отсканируйте код в приложении вашего банка.<br>
-      На телефоне: удерживайте картинку, чтобы сохранить в галерею, затем выберите «Оплата по QR → из фото».
+    <h2 class="help-h2">Рекомендуемое<br>пожертвование за 1 имя:</h2>
+    <ul class="help-prices" id="help-prices-list"></ul>
+
+    <h2 class="help-h2">Как правильно заполнить</h2>
+    <p class="help-text">
+      Поминаются только <b>крещёные православные</b>.<br>Самоубийц писать нельзя.
+    </p>
+    <p class="help-text">
+      Имена пишутся в родительном падеже (Олега, Владимира, Наталии, Елены) без знаков препинания.
+    </p>
+    <p class="help-text">
+      Пометка пишется в поле справа:<br>младенца, воина, болящего, иерея и т.д.
+    </p>
+    <p class="help-text">
+      При возникновении вопросов пишите нам на<br>
+      <a class="help-link" href="mailto:florizheva@yandex.ru">florizheva@yandex.ru</a>
+    </p>
+
+    <h2 class="help-h2">Как совершается поминовение</h2>
+    <p class="help-text">
+      На вечернем и утреннем богослужении в Свято-Успенской Флорищевой пустыни монастырская братия прочитывает записки о здравии и о упокоении.
     </p>
   </div>
 
-  <!-- Кнопки действий -->
-  <div class="actions">
-    <a id="download-btn" class="btn-primary" download="donation-qr.png">Скачать QR-код</a>
-    <button type="button" id="copy-btn" class="btn-secondary">Скопировать реквизиты</button>
+  <!-- ЭКРАН 3: КОРЗИНА И ОПЛАТА -->
+  <div id="view-cart" class="sub-screen">
+    <button type="button" class="back-pill" id="back-from-cart-btn">‹ Добавить ещё записку</button>
+    <h2 class="help-h2" style="margin-top: 4px;">Ваши записки</h2>
+    <div id="cart-list"></div>
+
+    <div class="sum-row" style="margin-top: 16px;">
+      <span class="sum-label">Итого к пожертвованию:</span>
+      <div class="sum-box" id="cart-total-box">0 ₽</div>
+    </div>
+
+    <button type="button" class="outline-btn" id="pay-btn" disabled>Пожертвовать и подать записки</button>
   </div>
 
-  <!-- Реквизиты текстом -->
-  <details>
-    <summary>Реквизиты организации</summary>
-    <div class="requisites-list" id="requisites-box"></div>
-  </details>
-
-  <!-- Публичная оферта -->
-  <details>
-    <summary>Публичная оферта о пожертвовании</summary>
-    <div class="offer-text" id="offer-box"></div>
-  </details>
+  <!-- ЭКРАН 4: СПАСИ ГОСПОДИ (после оплаты) -->
+  <div id="view-success" class="sub-screen" style="text-align: center; padding: 20px 0;">
+    <h2 class="help-h2">Спаси Господи!</h2>
+    <p class="help-text">
+      Ваше пожертвование принято. Записки с указанными именами автоматически направлены на почту монастыря Свято-Успенская Флорищева пустынь.
+    </p>
+    <button type="button" class="outline-btn" id="new-after-pay-btn" style="margin-top: 16px;">Подать ещё записку</button>
+  </div>
 </div>
 
-<div class="toast" id="toast">Скопировано</div>
+<!-- Нижняя плавающая плашка корзины -->
+<div class="floating-cart" id="floating-cart">
+  <span id="floating-cart-text">В корзине записок: 0</span>
+  <b id="floating-cart-sum">0 ₽ ›</b>
+</div>
 
 <script>
-  // =========================================================
-  // 1. РЕКВИЗИТЫ ОРГАНИЗАЦИИ
-  // =========================================================
-  const ORG_CONFIG = {
-    name: "Свято - Успенская Флорищева пустынь",
-    shortTitle: "Свято-Успенская Флорищева пустынь",
-    personalAcc: "40702810142160001875",
-    bankName: "ВОЛГО-ВЯТСКИЙ БАНК ПАО СБЕРБАНК",
-    bic: "042202603",
-    correspAcc: "30101810900000000603",
-    inn: "5214003329",
-    kpp: "521401001",
-    purpose: "Пожертвование на уставную деятельность. Без НДС"
-  };
+  // УКАЖИТЕ HTTPS-АДРЕС ВАШЕГО БЭКЕНДА НА AMVERA
+  const API_URL = 'https://your-project.amvera.io/api/create-payment';
+  const DEFAULT_ROWS = 5;
+  const MAX_ROWS = 50;
 
-  // =========================================================
-  // 2. ИНИЦИАЛИЗАЦИЯ VK BRIDGE
-  // =========================================================
   if (window.vkBridge) {
     vkBridge.send('VKWebAppInit').catch(() => {});
   }
 
-  // =========================================================
-  // 3. ЛОГИКА ГЕНЕРАЦИИ QR-КОДА (ГОСТ Р 56042-2014)
-  // =========================================================
-  const sumInput = document.getElementById('sum-input');
-  const qrImage = document.getElementById('qr-image');
-  const downloadBtn = document.getElementById('download-btn');
-  const presetBtns = document.querySelectorAll('.preset-btn');
+  const TREBAS = [
+    { id: 'zapiska',        name: 'Записка заказная',     price: 20,   types: ['health', 'repose'] },
+    { id: 'vrachu',         name: 'Врачу душ и телес',    price: 30,   types: ['health'] },
+    { id: 'litiya',         name: 'Лития',                price: 30,   types: ['repose'] },
+    { id: 'moleben',        name: 'Молебен',              price: 50,   types: ['health'] },
+    { id: 'panihida',       name: 'Панихида',             price: 50,   types: ['repose'] },
+    { id: 'sorokoust',      name: 'Сорокоуст',            price: 500,  types: ['health', 'repose'] },
+    { id: 'psaltir_half',   name: 'Псалтирь на полгода',  price: 600,  types: ['health', 'repose'] },
+    { id: 'polugodovaya',   name: 'Полугодовая',          price: 800,  types: ['health', 'repose'] },
+    { id: 'psaltir_year',   name: 'Псалтирь на год',      price: 1200, types: ['health', 'repose'] },
+    { id: 'godovaya',       name: 'Годовая',              price: 1500, types: ['health', 'repose'] },
+    { id: 'dolgosrochnaya', name: 'Долгосрочная',         price: 5000, types: ['health', 'repose'] }
+  ];
 
-  document.getElementById('org-title').textContent = ORG_CONFIG.shortTitle;
-  document.getElementById('requisites-box').innerHTML = `
-    <b>Получатель:</b> ${ORG_CONFIG.name}<br>
-    <b>ИНН / КПП:</b> ${ORG_CONFIG.inn} / ${ORG_CONFIG.kpp}<br>
-    <b>Р/с:</b> ${ORG_CONFIG.personalAcc}<br>
-    <b>Банк:</b> ${ORG_CONFIG.bankName}<br>
-    <b>БИК:</b> ${ORG_CONFIG.bic}<br>
-    <b>К/с:</b> ${ORG_CONFIG.correspAcc}<br>
-    <b>Назначение:</b> ${ORG_CONFIG.purpose}
-  `;
+  // Православные имена из святцев (в родительном падеже)
+  const ORTHODOX_NAMES = [
+    'Аарона','Аввакума','Августа','Августина','Августы','Авдия','Авеля','Авенира','Аверкия','Авива','Авксентия','Авраама','Авраамия','Агапии','Агапита','Агафангела','Агафии','Агафона','Агнии','Агриппины','Адама','Адриана','Азарии','Акакия','Акилины','Акима','Александра','Александры','Алексия','Алины','Аллы','Алфея','Амвросия','Амоса','Анании','Анастасии','Анастасия','Анатолия','Андрея','Андроника','Аникиты','Анисии','Анны','Антипы','Антония','Антонины','Анфима','Анфисы','Аполлинарии','Аполлона','Аполлоса','Ариадны','Аристарха','Аркадия','Арсения','Артемия','Артемона','Архипа','Афанасии','Афанасия','Ахилла',
+    'Богдана','Бориса',
+    'Вавилы','Вадима','Вакха','Валента','Валентина','Валентины','Валерия','Валерии','Варвары','Варлаама','Варнавы','Варсонофия','Варфоломея','Василия','Василисы','Вассиана','Вассы','Венедикта','Вениамина','Веры','Вероники','Викентия','Виктора','Викторина','Виктории','Виссариона','Вита','Виталия','Владимира','Владислава','Власия','Вонифатия','Всеволода','Вячеслава',
+    'Гавриила','Галины','Геласия','Геннадия','Георгия','Герасима','Германа','Гермогена','Глеба','Гликерии','Гордея','Гордиана','Григория','Гурия',
+    'Давида','Дамиана','Даниила','Дарии','Дениса','Димитрия','Диодора','Диомида','Дионисия','Доминики','Домны','Доната','Дорофеи','Дорофея','Досифея',
+    'Евгения','Евгении','Евдокии','Евдокима','Евлампия','Евлогия','Евмения','Евпраксии','Евсевия','Евстафия','Евтихия','Евтропия','Евфимии','Евфимия','Евфросинии','Егора','Екатерины','Елены','Елеферия','Елисаветы','Елисея','Елпидия','Емельяна','Епимаха','Епифания','Еразма','Еремея','Ермила','Ермогена','Ермолая','Ефима','Ефрема',
+    'Захарии','Зинаиды','Зиновии','Зиновия','Зинона','Златы','Зои','Зосимы','Зотика',
+    'Иакинфа','Иакова','Игнатия','Игоря','Иеремии','Илариона','Илии','Ильи','Инны','Иннокентия','Иоакима','Иоанна','Иоанны','Иоасафа','Иова','Ионы','Иосифа','Ипатия','Ираиды','Ирины','Иринея','Иродиона','Исаакия','Исаии','Исидора','Исидоры','Исихия','Иуды','Иулиана','Иулиании','Иуста','Иустина','Иустины',
+    'Каллиника','Каллиста','Капитолины','Капитона','Карпа','Кассиана','Киприана','Кира','Кириака','Кириакии','Кирилла','Киры','Клавдии','Клавдия','Клеопатры','Климента','Кодрата','Кондратия','Конона','Константина','Корнилия','Космы','Крискента','Ксении','Ксенофонта',
+    'Лаврентия','Лазаря','Ларисы','Льва','Леонида','Леониллы','Леонтия','Лидии','Лии','Лонгина','Луки','Лукиана','Лукиллиана','Любови','Людмилы',
+    'Мавра','Маврикия','Мавры','Магдалины','Макария','Максима','Максимиана','Малахии','Маманта','Мануила','Маргариты','Марианны','Марии','Марины','Марка','Маркелла','Маркиана','Мартина','Мартиниана','Марфы','Матфея','Матфия','Матроны','Мелании','Мелетия','Мефодия','Милены','Мины','Мирона','Митрофана','Михаила','Михея','Модеста','Моисея','Мокия','Моники','Мстислава','Музы',
+    'Надежды','Назария','Наталии','Наума','Нафанаила','Нектария','Неона','Неониллы','Неофита','Нестора','Никандра','Никанора','Ники','Никиты','Никифора','Никодима','Николая','Никона','Нила','Нины','Нонны',
+    'Олега','Олимпиады','Ольги','Онисима','Онисифора','Онуфрия','Ореста','Осии',
+    'Павла','Павлина','Паисия','Памвы','Панкратия','Пансофия','Пантелеимона','Парамона','Параскевы','Парфения','Патрикия','Пафнутия','Пелагии','Петра','Пимена','Платона','Полиевкта','Поликарпа','Полины','Порфирия','Потапия','Прасковьи','Прова','Прокла','Прокопия','Протасия','Прохора','Пульхерии',
+    'Раисы','Рафаила','Риммы','Родиона','Романа','Ростислава','Руслана','Руфа','Руфины',
+    'Саввы','Савватия','Савина','Сампсона','Самуила','Светланы','Святослава','Севастиана','Северина','Серапиона','Серафима','Серафимы','Сергия','Силы','Силуана','Сильвестра','Симеона','Симона','Синклитикии','Соломии','Соломона','Софии','Софрония','Спиридона','Станислава','Стефана','Стефаниды','Стефании','Стратоника','Сусанны',
+    'Тавифы','Таисии','Тамары','Тарасия','Татианы','Терентия','Тимофея','Тимура','Тита','Тихона','Трифиллия','Трифона','Трофима',
+    'Уара','Ульяны','Урбана','Устинии',
+    'Фавста','Фаддея','Фалалея','Февронии','Феклы','Феодора','Феодоры','Феодосия','Феодосии','Феодота','Феодотии','Феодула','Феоктиста','Феофана','Феофила','Феофилакта','Филарета','Филимона','Филиппа','Флавиана','Флора','Фоки','Фомы','Фотинии','Фотия',
+    'Харитины','Харитона','Хрисанфа','Христины','Христофора',
+    'Эразма','Эрастия',
+    'Ювеналия','Юлии','Юлиана','Юлиании','Юния','Юрия',
+    'Якова','Януария','Ярослава','Ярославы'
+  ];
 
-  document.getElementById('offer-box').innerHTML = `
-    Настоящая публичная оферта является предложением ${ORG_CONFIG.name} (ИНН ${ORG_CONFIG.inn})
-    заключить договор пожертвования на безвозмездную передачу денежных средств на уставную деятельность организации.
-    Перечисление средств по указанным реквизитам (в том числе с использованием QR-кода) означает полное принятие условий оферты.
-    Пожертвование является добровольным, безвозмездным и не предполагает встречного предоставления товаров или услуг.
-    Средства расходуются строго в соответствии с уставными целями организации (ст. 582 ГК РФ, ст. 251 НК РФ).
-  `;
+  const NOTES_COMMON = [
+    'архидиакона','архиепископа','архимандрита','воина','диакона','епископа',
+    'игумена','игумении','иерея','иеродиакона','иеромонаха','инока','инокини',
+    'митрополита','младенца','монаха','монахини','отрока','отроковицы',
+    'протодиакона','протоиерея','схиигумена','схимонаха','схимонахини'
+  ];
 
-  function buildGostString(amountRub) {
-    const parts = [
-      'ST00012',
-      `Name=${ORG_CONFIG.name}`,
-      `PersonalAcc=${ORG_CONFIG.personalAcc}`,
-      `BankName=${ORG_CONFIG.bankName}`,
-      `BIC=${ORG_CONFIG.bic}`,
-      `CorrespAcc=${ORG_CONFIG.correspAcc}`,
-      `PayeeINN=${ORG_CONFIG.inn}`,
-      `KPP=${ORG_CONFIG.kpp}`,
-      `Purpose=${ORG_CONFIG.purpose}`
-    ];
+  const NOTES_HEALTH = [
+    'болящего','болящей','непраздной','путешествующего','путешествующей',
+    'страждущего','страждущей','тяжко болящего','тяжко болящей','чада'
+  ];
 
-    const numericSum = parseFloat(amountRub);
-    if (!isNaN(numericSum) && numericSum > 0) {
-      parts.push(`Sum=${Math.round(numericSum * 100)}`);
+  const NOTES_REPOSE = [
+    'новопреставленного','новопреставленной','приснопамятного','приснопамятной',
+    'убиенного','убиенной'
+  ];
+
+  let currentType = 'health';
+  let currentTrebaId = 'zapiska';
+  let lastSum = 0;
+  let cart = [];
+
+  const namesGrid = document.getElementById('names-grid');
+  const addRowBtn = document.getElementById('add-row-btn');
+  const sumBox = document.getElementById('sum-box');
+  const addToCartBtn = document.getElementById('add-to-cart-btn');
+  const dateInput = document.getElementById('date-input');
+  const dateDisplay = document.getElementById('date-display');
+
+  function getNotesForCurrentType() {
+    const extra = currentType === 'health' ? NOTES_HEALTH : NOTES_REPOSE;
+    return [...NOTES_COMMON, ...extra].sort((a, b) => a.localeCompare(b, 'ru'));
+  }
+
+  function closeAllSuggests(exceptEl = null) {
+    document.querySelectorAll('.suggest-list.show').forEach(list => {
+      if (list !== exceptEl) list.classList.remove('show');
+    });
+  }
+
+  function attachAutocomplete(inputEl, listEl, getItems, showOnEmpty = false) {
+    function renderList() {
+      const val = inputEl.value.trim().toLowerCase();
+      if (!val && !showOnEmpty) {
+        listEl.classList.remove('show');
+        return;
+      }
+      const source = getItems();
+      const filtered = val
+        ? source.filter(item => item.toLowerCase().startsWith(val))
+        : source;
+
+      if (filtered.length === 0) {
+        listEl.classList.remove('show');
+        return;
+      }
+
+      listEl.innerHTML = filtered.slice(0, 30).map((item, idx) => `
+        <button type="button" class="suggest-item ${idx === 0 ? 'active' : ''}">${item}</button>
+      `).join('');
+
+      listEl.querySelectorAll('.suggest-item').forEach(btn => {
+        btn.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          inputEl.value = btn.textContent;
+          listEl.classList.remove('show');
+          inputEl.dispatchEvent(new Event('input'));
+        });
+      });
+
+      closeAllSuggests(listEl);
+      listEl.classList.add('show');
     }
 
-    return parts.join('|');
+    inputEl.addEventListener('focus', renderList);
+    inputEl.addEventListener('input', renderList);
+    inputEl.addEventListener('blur', () => {
+      setTimeout(() => listEl.classList.remove('show'), 120);
+    });
   }
 
-  function updateQR() {
-  	const gostString = buildGostString(sumInput.value);
-  	const qr = new QRious({
-   	 value: gostString,
-   	 size: 440,
-   	 level: 'M'
-  	});
- 	const url = qr.toDataURL('image/png');
-  	qrImage.src = url;
-  	downloadBtn.href = url;
+  function triggerPop(el) {
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
   }
 
-  presetBtns.forEach(btn => {
+  // Создание одной строки «Имя + пометка» с подсказками
+  function createNameRow(animate = false) {
+    const row = document.createElement('div');
+    row.className = animate ? 'name-row row-enter' : 'name-row';
+    row.innerHTML = `
+      <div class="input-wrap">
+        <input type="text" class="line-input name-field" placeholder="Имя" autocomplete="off">
+        <div class="suggest-list"></div>
+      </div>
+      <div class="input-wrap">
+        <input type="text" class="line-input note-field" placeholder="пометка" autocomplete="off">
+        <div class="suggest-list"></div>
+      </div>
+    `;
+
+    const nameInput = row.querySelector('.name-field');
+    const nameList = nameInput.nextElementSibling;
+    const noteInput = row.querySelector('.note-field');
+    const noteList = noteInput.nextElementSibling;
+
+    nameInput.addEventListener('input', updateCurrentSum);
+
+    attachAutocomplete(nameInput, nameList, () => ORTHODOX_NAMES, false);
+    attachAutocomplete(noteInput, noteList, getNotesForCurrentType, true);
+
+    return row;
+  }
+
+  // Инициализация 5 строк по умолчанию
+  function buildRows() {
+    namesGrid.innerHTML = '';
+    for (let i = 0; i < DEFAULT_ROWS; i++) {
+      namesGrid.appendChild(createNameRow(false));
+    }
+    addRowBtn.style.display = 'block';
+  }
+
+  // Добавление новой графы по кнопке
+  addRowBtn.addEventListener('click', () => {
+    const currentCount = namesGrid.querySelectorAll('.name-row').length;
+    if (currentCount >= MAX_ROWS) return;
+    const newRow = createNameRow(true);
+    namesGrid.appendChild(newRow);
+    newRow.querySelector('.name-field').focus();
+    if (currentCount + 1 >= MAX_ROWS) {
+      addRowBtn.style.display = 'none';
+    }
+  });
+
+  // Дата по умолчанию — завтра
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const isoTomorrow = tomorrow.toISOString().split('T')[0];
+  dateInput.value = isoTomorrow;
+  dateInput.min = new Date().toISOString().split('T')[0];
+
+  function formatRuDate(iso) {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-').map(Number);
+    const months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+    return `${d} ${months[m - 1]} ${y}`;
+  }
+  dateDisplay.textContent = formatRuDate(dateInput.value);
+  dateInput.addEventListener('change', () => {
+    dateDisplay.textContent = formatRuDate(dateInput.value);
+  });
+
+  // Заполнение цен на экране справки
+  document.getElementById('help-prices-list').innerHTML = TREBAS.map(
+    t => `<li>${t.name} — <b>${t.price.toLocaleString('ru-RU')} руб.</b></li>`
+  ).join('');
+
+  // Переключение экранов
+  function showView(id) {
+    closeAllSuggests();
+    document.querySelectorAll('.sub-screen').forEach(el => el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    updateFloatingCart(id === 'view-form');
+  }
+
+  if (new URLSearchParams(window.location.search).get('paid') === '1') {
+    showView('view-success');
+  }
+  document.getElementById('new-after-pay-btn').addEventListener('click', () => {
+    window.location.href = window.location.pathname;
+  });
+
+  // Выпадающие списки
+  const typeWrap = document.getElementById('type-wrap');
+  const typeMenu = document.getElementById('type-menu');
+  const trebaWrap = document.getElementById('treba-wrap');
+  const trebaMenu = document.getElementById('treba-menu');
+
+  function closeMenus() {
+    typeWrap.classList.remove('open'); typeMenu.classList.remove('show');
+    trebaWrap.classList.remove('open'); trebaMenu.classList.remove('show');
+  }
+
+  document.getElementById('type-trigger').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = typeMenu.classList.contains('show');
+    closeMenus();
+    closeAllSuggests();
+    if (!isOpen) { typeWrap.classList.add('open'); typeMenu.classList.add('show'); }
+  });
+
+  document.getElementById('treba-trigger').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = trebaMenu.classList.contains('show');
+    closeMenus();
+    closeAllSuggests();
+    if (!isOpen) { trebaWrap.classList.add('open'); trebaMenu.classList.add('show'); }
+  });
+
+  document.addEventListener('click', () => {
+    closeMenus();
+  });
+
+  function renderTrebaMenu() {
+    const available = TREBAS.filter(t => t.types.includes(currentType));
+    if (!available.some(t => t.id === currentTrebaId)) {
+      currentTrebaId = available[0].id;
+    }
+    const activeTreba = available.find(t => t.id === currentTrebaId);
+    document.getElementById('treba-label').textContent = activeTreba.name;
+
+    trebaMenu.innerHTML = available.map(t => `
+      <button type="button" class="dropdown-item ${t.id === currentTrebaId ? 'active' : ''}" data-id="${t.id}">
+        <span>${t.name}</span>
+        <span class="dropdown-price">${t.price} ₽</span>
+      </button>
+    `).join('');
+
+    trebaMenu.querySelectorAll('.dropdown-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTrebaId = btn.dataset.id;
+        renderTrebaMenu();
+        updateCurrentSum();
+        closeMenus();
+      });
+    });
+  }
+
+  typeMenu.querySelectorAll('.dropdown-item').forEach(btn => {
     btn.addEventListener('click', () => {
-      presetBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      sumInput.value = btn.dataset.sum;
-      updateQR();
+      currentType = btn.dataset.type;
+      document.getElementById('type-label').textContent = currentType === 'health' ? 'О ЗДРАВИИ' : 'О УПОКОЕНИИ';
+      document.body.classList.toggle('mode-repose', currentType === 'repose');
+      renderTrebaMenu();
+      updateCurrentSum();
+      closeMenus();
     });
   });
 
-  sumInput.addEventListener('input', () => {
-    presetBtns.forEach(b => {
-      b.classList.toggle('active', b.dataset.sum === sumInput.value);
+  function getFilledEntries() {
+    const entries = [];
+    namesGrid.querySelectorAll('.name-row').forEach(row => {
+      const name = row.querySelector('.name-field').value.trim();
+      const note = row.querySelector('.note-field').value.trim();
+      if (name) entries.push({ name, note });
     });
-    updateQR();
+    return entries;
+  }
+
+  function updateCurrentSum() {
+    const treba = TREBAS.find(t => t.id === currentTrebaId);
+    const count = getFilledEntries().length;
+    const sum = count * treba.price;
+    sumBox.textContent = `${sum.toLocaleString('ru-RU')} ₽`;
+    if (sum !== lastSum) {
+      triggerPop(sumBox);
+      lastSum = sum;
+    }
+    addToCartBtn.disabled = count === 0;
+  }
+
+  function updateFloatingCart(isFormVisible) {
+    const totalSum = cart.reduce((s, item) => s + item.entries.length * item.price, 0);
+    const badge = document.getElementById('cart-badge');
+    badge.textContent = cart.length;
+    badge.classList.toggle('show', cart.length > 0);
+
+    const bar = document.getElementById('floating-cart');
+    document.getElementById('floating-cart-text').textContent = `В корзине записок: ${cart.length}`;
+    document.getElementById('floating-cart-sum').textContent = `${totalSum.toLocaleString('ru-RU')} ₽ ›`;
+    bar.classList.toggle('show', isFormVisible && cart.length > 0);
+  }
+
+  addToCartBtn.addEventListener('click', () => {
+    const entries = getFilledEntries();
+    if (entries.length === 0) return;
+    const treba = TREBAS.find(t => t.id === currentTrebaId);
+
+    cart.push({
+      id: treba.id,
+      name: treba.name,
+      type: currentType,
+      date: formatRuDate(dateInput.value),
+      price: treba.price,
+      entries
+    });
+
+    buildRows();
+    updateCurrentSum();
+    updateFloatingCart(true);
+    triggerPop(document.getElementById('cart-badge'));
   });
 
-  document.getElementById('copy-btn').addEventListener('click', () => {
-    const text = [
-      `Получатель: ${ORG_CONFIG.name}`,
-      `ИНН: ${ORG_CONFIG.inn}`,
-      `КПП: ${ORG_CONFIG.kpp}`,
-      `Р/с: ${ORG_CONFIG.personalAcc}`,
-      `Банк: ${ORG_CONFIG.bankName}`,
-      `БИК: ${ORG_CONFIG.bic}`,
-      `К/с: ${ORG_CONFIG.correspAcc}`,
-      `Назначение платежа: ${ORG_CONFIG.purpose}`
-    ].join('\n');
+  function renderCart() {
+    const list = document.getElementById('cart-list');
+    const totalBox = document.getElementById('cart-total-box');
+    const payBtn = document.getElementById('pay-btn');
 
-    navigator.clipboard.writeText(text).then(() => {
-      const toast = document.getElementById('toast');
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2000);
+    if (cart.length === 0) {
+      list.innerHTML = '<p class="help-text">Корзина пока пуста.</p>';
+      totalBox.textContent = '0 ₽';
+      payBtn.disabled = true;
+      return;
+    }
+
+    let total = 0;
+    list.innerHTML = cart.map((item, idx) => {
+      const sub = item.entries.length * item.price;
+      total += sub;
+      const namesStr = item.entries.map(e => e.note ? `${e.note} ${e.name}` : e.name).join(', ');
+      return `
+        <div class="cart-item">
+          <div class="cart-item-head">
+            <div>
+              <div class="cart-item-title">${item.name} (${item.type === 'health' ? 'О здравии' : 'О упокоении'})</div>
+              <div class="cart-item-meta">${item.date} · Имён: ${item.entries.length} · ${sub.toLocaleString('ru-RU')} ₽</div>
+            </div>
+            <button type="button" class="cart-del" data-idx="${idx}" title="Удалить">×</button>
+          </div>
+          <div class="cart-names">${namesStr}</div>
+        </div>
+      `;
+    }).join('');
+
+    list.querySelectorAll('.cart-del').forEach(btn => {
+      btn.addEventListener('click', () => {
+        cart.splice(Number(btn.dataset.idx), 1);
+        renderCart();
+        updateFloatingCart(false);
+      });
     });
+
+    totalBox.textContent = `${total.toLocaleString('ru-RU')} ₽`;
+    payBtn.disabled = false;
+  }
+
+  document.getElementById('open-help-btn').addEventListener('click', () => showView('view-help'));
+  document.getElementById('back-from-help-btn').addEventListener('click', () => showView('view-form'));
+  document.getElementById('open-cart-btn').addEventListener('click', () => { renderCart(); showView('view-cart'); });
+  document.getElementById('floating-cart').addEventListener('click', () => { renderCart(); showView('view-cart'); });
+  document.getElementById('back-from-cart-btn').addEventListener('click', () => showView('view-form'));
+
+  document.getElementById('pay-btn').addEventListener('click', async () => {
+    if (cart.length === 0) return;
+    const payBtn = document.getElementById('pay-btn');
+    payBtn.disabled = true;
+    payBtn.textContent = 'Переход к оплате...';
+
+    const items = cart.map(item => ({
+      id: item.id,
+      type: item.type,
+      date: item.date,
+      names: item.entries.map(e => e.note ? `${e.note} ${e.name}` : e.name)
+    }));
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items })
+      });
+      const data = await res.json();
+      if (data.confirmationUrl) {
+        window.location.href = data.confirmationUrl;
+      } else {
+        alert(data.error || 'Не удалось создать платёж. Попробуйте позже.');
+        payBtn.disabled = false;
+        payBtn.textContent = 'Пожертвовать и подать записки';
+      }
+    } catch (e) {
+      alert('Ошибка связи с сервером. Проверьте подключение.');
+      payBtn.disabled = false;
+      payBtn.textContent = 'Пожертвовать и подать записки';
+    }
   });
 
-  updateQR();
+  buildRows();
+  renderTrebaMenu();
+  updateCurrentSum();
 </script>
 
 </body>
